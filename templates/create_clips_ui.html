@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Reel Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f9fafb;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #0d9488 0%, #14b8a6 50%, #2dd4bf 100%);
+    }
+    
+    .upload-zone {
+      border: 2px dashed #99f6e4;
+      transition: all 0.3s ease;
+      background-color: #f0fdfa;
+    }
+    
+    .upload-zone:hover {
+      border-color: #14b8a6;
+      background-color: #ccfbf1;
+    }
+    
+    .upload-zone.dragover {
+      border-color: #14b8a6;
+      background-color: #ccfbf1;
+      transform: scale(1.02);
+    }
+    
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    .btn-secondary:hover {
+      background: #e5e7eb;
+    }
+    
+    .progress-bar {
+      background: linear-gradient(90deg, #0d9488 0%, #14b8a6 50%, #2dd4bf 100%);
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.3s ease;
+    }
+    
+    .step-indicator {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    
+    .step-indicator.active {
+      background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+      color: white;
+    }
+    
+    .step-indicator.completed {
+      background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+      color: white;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.4s ease;
+    }
+    
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .clip-card {
+      background: #f9fafb;
+      padding: 16px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideUp 0.3s ease;
+    }
+    
+    .toast.success {
+      background: #14b8a6;
+    }
+    
+    .toast.error {
+      background: #ef4444;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 20px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div style="min-height: 100vh; display: flex; flex-direction: column;">
+    <!-- Header -->
+    <header style="background: white; border-bottom: 1px solid #e5e7eb; padding: 16px 24px;">
+      <div style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 12px;">
+        <div class="gradient-bg" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          <svg style="width: 28px; height: 28px; color: white;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h1 style="font-size: 24px; font-weight: 700; color: #111827;">ReelAI Generator</h1>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main style="flex: 1; padding: 32px 24px;">
+      <div style="max-width: 800px; margin: 0 auto;">
+        
+        <!-- Title -->
+        <div style="text-align: center; margin-bottom: 32px;">
+          <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 8px;">Create AI Reels</h2>
+          <p style="color: #6b7280; font-size: 16px;">Upload a video and let AI generate short vertical clips</p>
+        </div>
+
+        <!-- Step Indicators -->
+        <div style="display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 32px;">
+          <div id="step-1-indicator" class="step-indicator active">1</div>
+          <div style="width: 64px; height: 2px; background: #e5e7eb; border-radius: 9999px; overflow: hidden;">
+            <div id="connector-1" style="height: 100%; width: 0; background: linear-gradient(90deg, #0d9488 0%, #14b8a6 100%); transition: width 0.5s;"></div>
+          </div>
+          <div id="step-2-indicator" class="step-indicator">2</div>
+          <div style="width: 64px; height: 2px; background: #e5e7eb; border-radius: 9999px; overflow: hidden;">
+            <div id="connector-2" style="height: 100%; width: 0; background: linear-gradient(90deg, #0d9488 0%, #14b8a6 100%); transition: width 0.5s;"></div>
+          </div>
+          <div id="step-3-indicator" class="step-indicator">3</div>
+        </div>
+
+        <!-- Card Container -->
+        <div class="card" style="padding: 32px;">
+          
+          <!-- STEP 1: Upload -->
+          <div id="step-1" class="step-content fade-in">
+            <div style="text-align: center; margin-bottom: 24px;">
+              <h3 style="font-size: 20px; font-weight: 600; color: #111827; margin-bottom: 8px;">Upload Your Video</h3>
+              <p style="color: #6b7280; font-size: 14px;">Supported: MP4, MOV, AVI, WebM (Max 500MB)</p>
+            </div>
+
+            <!-- Upload Zone -->
+            <div id="upload-zone" class="upload-zone" style="padding: 48px; text-align: center; cursor: pointer; border-radius: 12px;">
+              <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="width: 80px; height: 80px; background: #ccfbf1; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+                  <svg style="width: 40px; height: 40px; color: #14b8a6;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                  </svg>
+                </div>
+                <p style="color: #374151; font-weight: 500; margin-bottom: 8px;">Click to upload or drag and drop</p>
+                <p style="color: #9ca3af; font-size: 14px;">Maximum file size: 500MB</p>
+              </div>
+            </div>
+
+            <input type="file" id="file-input" accept="video/*" style="display: none;">
+
+            <!-- File Preview -->
+            <div id="file-preview" class="hidden" style="margin-top: 24px; padding: 16px; background: #f9fafb; border-radius: 12px; display: flex; align-items: center; justify-content: space-between;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 48px; height: 48px; background: #ccfbf1; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                  <svg style="width: 24px; height: 24px; color: #14b8a6;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <div>
+                  <p id="file-name" style="font-weight: 500; color: #111827; font-size: 14px;">video.mp4</p>
+                  <p id="file-size" style="color: #9ca3af; font-size: 12px;">12.5 MB</p>
+                </div>
+              </div>
+              <button id="remove-file" style="padding: 8px; color: #9ca3af; background: none; border: none; cursor: pointer;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Settings -->
+            <div id="clip-settings" class="hidden" style="margin-top: 24px; padding: 16px; background: #f9fafb; border-radius: 12px;">
+              <label style="display: block; font-weight: 500; color: #374151; margin-bottom: 8px; font-size: 14px;">Number of clips to generate:</label>
+              <input type="number" id="num-clips" value="5" min="1" max="10" style="width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;">
+            </div>
+
+            <!-- Generate Button -->
+            <div id="generate-btn-container" class="hidden" style="margin-top: 24px;">
+              <button id="generate-btn" class="btn-primary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Generate Reels
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2: Processing -->
+          <div id="step-2" class="step-content hidden">
+            <div style="text-align: center; margin-bottom: 32px;">
+              <h3 style="font-size: 20px; font-weight: 600; color: #111827; margin-bottom: 8px;">Processing Your Video</h3>
+              <p style="color: #6b7280; font-size: 14px;">AI is analyzing and creating your clips...</p>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="margin-bottom: 32px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span id="processing-status" style="color: #6b7280; font-size: 14px;">Starting...</span>
+                <span id="progress-percent" style="color: #14b8a6; font-weight: 600; font-size: 14px;">0%</span>
+              </div>
+              <div style="width: 100%; height: 12px; background: #e5e7eb; border-radius: 9999px; overflow: hidden;">
+                <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Processing Steps -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div id="proc-step-1" style="display: flex; align-items: center; gap: 12px; color: #9ca3af;">
+                <div style="width: 24px; height: 24px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <div style="width: 8px; height: 8px; background: #d1d5db; border-radius: 50%;"></div>
+                </div>
+                <span style="font-size: 14px;">Analyzing video content</span>
+              </div>
+              <div id="proc-step-2" style="display: flex; align-items: center; gap: 12px; color: #9ca3af;">
+                <div style="width: 24px; height: 24px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <div style="width: 8px; height: 8px; background: #d1d5db; border-radius: 50%;"></div>
+                </div>
+                <span style="font-size: 14px;">Detecting faces and people</span>
+              </div>
+              <div id="proc-step-3" style="display: flex; align-items: center; gap: 12px; color: #9ca3af;">
+                <div style="width: 24px; height: 24px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <div style="width: 8px; height: 8px; background: #d1d5db; border-radius: 50%;"></div>
+                </div>
+                <span style="font-size: 14px;">Creating vertical clips</span>
+              </div>
+              <div id="proc-step-4" style="display: flex; align-items: center; gap: 12px; color: #9ca3af;">
+                <div style="width: 24px; height: 24px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <div style="width: 8px; height: 8px; background: #d1d5db; border-radius: 50%;"></div>
+                </div>
+                <span style="font-size: 14px;">Finalizing reels</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3: Results -->
+          <div id="step-3" class="step-content hidden">
+            <div style="text-align: center; margin-bottom: 32px;">
+              <div class="gradient-bg" style="width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <svg style="width: 32px; height: 32px; color: white;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <h3 style="font-size: 24px; font-weight: 700; color: #111827; margin-bottom: 8px;">Reels Created!</h3>
+              <p style="color: #6b7280;">Your vertical clips are ready to download</p>
+            </div>
+
+            <!-- Clips List -->
+            <div id="clips-list" style="margin-bottom: 24px;">
+              <!-- Clips will be added here -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <button id="download-all-btn" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Download All
+              </button>
+              <button id="create-new-btn" class="btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Create New
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Configuration
+    const API_BASE_URL = 'http://localhost:5000';
+    
+    // State
+    let currentStep = 1;
+    let selectedFile = null;
+    let currentTaskId = null;
+    let statusCheckInterval = null;
+
+    // DOM Elements
+    const uploadZone = document.getElementById('upload-zone');
+    const fileInput = document.getElementById('file-input');
+    const filePreview = document.getElementById('file-preview');
+    const generateBtnContainer = document.getElementById('generate-btn-container');
+    const clipSettings = document.getElementById('clip-settings');
+    const generateBtn = document.getElementById('generate-btn');
+    const removeFileBtn = document.getElementById('remove-file');
+
+    // Initialize
+    function init() {
+      setupEventListeners();
+    }
+
+    function setupEventListeners() {
+      uploadZone.addEventListener('click', () => fileInput.click());
+      
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      });
+      
+      uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+      });
+      
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+          handleFileSelect(e.dataTransfer.files[0]);
+        }
+      });
+      
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          handleFileSelect(e.target.files[0]);
+        }
+      });
+      
+      removeFileBtn.addEventListener('click', resetUpload);
+      generateBtn.addEventListener('click', startProcessing);
+      document.getElementById('download-all-btn').addEventListener('click', downloadAll);
+      document.getElementById('create-new-btn').addEventListener('click', resetAll);
+    }
+
+    function handleFileSelect(file) {
+      const allowedTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'];
+      
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Invalid file type. Please upload MP4, MOV, AVI, or WebM', 'error');
+        return;
+      }
+      
+      if (file.size > 500 * 1024 * 1024) {
+        showToast('File too large. Maximum size is 500MB', 'error');
+        return;
+      }
+      
+      selectedFile = file;
+      
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('file-size').textContent = formatFileSize(file.size);
+      
+      filePreview.classList.remove('hidden');
+      generateBtnContainer.classList.remove('hidden');
+      clipSettings.classList.remove('hidden');
+      uploadZone.style.display = 'none';
+    }
+
+    function resetUpload() {
+      selectedFile = null;
+      fileInput.value = '';
+      filePreview.classList.add('hidden');
+      generateBtnContainer.classList.add('hidden');
+      clipSettings.classList.add('hidden');
+      uploadZone.style.display = 'block';
+    }
+
+    async function startProcessing() {
+      if (!selectedFile) return;
+      
+      goToStep(2);
+      await uploadAndProcess();
+    }
+
+    async function uploadAndProcess() {
+      const formData = new FormData();
+      formData.append('video', selectedFile);
+      formData.append('num_clips', document.getElementById('num-clips').value);
+      
+      try {
+        const response = await fetch(API_BASE_URL + '/upload', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!response.ok) {
+          throw new Error('Upload failed');
+        }
+        
+        const data = await response.json();
+        currentTaskId = data.task_id;
+        
+        startStatusPolling();
+        
+      } catch (error) {
+        showToast('Upload failed: ' + error.message, 'error');
+        goToStep(1);
+      }
+    }
+
+    function startStatusPolling() {
+      statusCheckInterval = setInterval(checkStatus, 1000);
+    }
+
+    async function checkStatus() {
+      if (!currentTaskId) return;
+      
+      try {
+        const response = await fetch(API_BASE_URL + '/status/' + currentTaskId);
+        const data = await response.json();
+        
+        updateProgress(data.progress, data.message);
+        
+        if (data.status === 'completed') {
+          clearInterval(statusCheckInterval);
+          showClips(data.clips);
+          setTimeout(() => goToStep(3), 500);
+        } else if (data.status === 'error') {
+          clearInterval(statusCheckInterval);
+          showToast('Processing failed: ' + data.message, 'error');
+          goToStep(1);
+        }
+        
+      } catch (error) {
+        console.error('Status check failed:', error);
+      }
+    }
+
+    function updateProgress(percent, message) {
+      document.getElementById('progress-bar').style.width = percent + '%';
+      document.getElementById('progress-percent').textContent = percent + '%';
+      document.getElementById('processing-status').textContent = message;
+      
+      if (percent >= 25) updateProcessingStep(1);
+      if (percent >= 50) updateProcessingStep(2);
+      if (percent >= 75) updateProcessingStep(3);
+      if (percent >= 95) updateProcessingStep(4);
+    }
+
+    function updateProcessingStep(step) {
+      const stepEl = document.getElementById('proc-step-' + step);
+      stepEl.style.color = '#14b8a6';
+      
+      const indicator = stepEl.querySelector('div > div');
+      indicator.style.background = 'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)';
+      indicator.innerHTML = '<svg style="width: 12px; height: 12px; color: white;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
+    }
+
+    function showClips(clips) {
+      const clipsList = document.getElementById('clips-list');
+      clipsList.innerHTML = '';
+      
+      clips.forEach(clip => {
+        const clipCard = document.createElement('div');
+        clipCard.className = 'clip-card';
+        clipCard.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="gradient-bg" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+              <svg style="width: 24px; height: 24px; color: white;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div>
+              <p style="font-weight: 500; color: #111827; font-size: 14px;">Clip ${clip.index}</p>
+              <p style="color: #9ca3af; font-size: 12px;">${formatFileSize(clip.size)} • ${clip.duration}s</p>
+            </div>
+          </div>
+          <button onclick="downloadClip('${clip.filename}')" class="btn-primary" style="padding: 8px 16px; font-size: 14px;">
+            Download
+          </button>
+        `;
+        clipsList.appendChild(clipCard);
+      });
+    }
+
+    function downloadClip(filename) {
+      window.open(API_BASE_URL + '/download/' + filename, '_blank');
+    }
+
+    async function downloadAll() {
+      if (!currentTaskId) return;
+      
+      try {
+        const response = await fetch(API_BASE_URL + '/clips/' + currentTaskId);
+        const data = await response.json();
+        
+        data.clips.forEach((clip, index) => {
+          setTimeout(() => downloadClip(clip.filename), index * 200);
+        });
+        
+        showToast('Downloading all clips...', 'success');
+      } catch (error) {
+        showToast('Download failed', 'error');
+      }
+    }
+
+    function resetAll() {
+      selectedFile = null;
+      currentTaskId = null;
+      fileInput.value = '';
+      document.getElementById('progress-bar').style.width = '0%';
+      
+      for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById('proc-step-' + i);
+        stepEl.style.color = '#9ca3af';
+        const indicator = stepEl.querySelector('div > div');
+        indicator.style.background = '#d1d5db';
+        indicator.innerHTML = '';
+      }
+      
+      goToStep(1);
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+      
+      document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('step-' + step).classList.remove('hidden');
+      
+      for (let i = 1; i <= 3; i++) {
+        const indicator = document.getElementById('step-' + i + '-indicator');
+        indicator.classList.remove('active', 'completed');
+        
+        if (i < step) {
+          indicator.classList.add('completed');
+          indicator.innerHTML = '<svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+        } else if (i === step) {
+          indicator.classList.add('active');
+          indicator.textContent = i;
+        } else {
+          indicator.textContent = i;
+        }
+      }
+      
+      document.getElementById('connector-1').style.width = step > 1 ? '100%' : '0%';
+      document.getElementById('connector-2').style.width = step > 2 ? '100%' : '0%';
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function showToast(message, type) {
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Start the app
+    init();
+  </script>
+</body>
+</html>
